@@ -29,10 +29,14 @@ public class ThirdPersonCamera : MonoBehaviour
     public float minPitch = -40f;
     public float maxPitch = 55f;
     // Resting orbit angle: the camera sits high and behind the character,
-    // looking down at their back (a proper third-person view), so the
-    // crosshair clears the body and sits ahead where they are aiming.
-    public float normalPitch = -25f;
+    // looking gently down at their back (a proper third-person view), so
+    // the crosshair clears the body and sits out where the camera points.
+    public float normalPitch = -15f;
     public float normalDistance = 6.5f;
+    // How far the camera sits to the side of the character when aiming
+    // (over-the-shoulder, like GTA/RDR2), keeping the crosshair clear of
+    // the body while the character stays left-of-centre on screen.
+    public float aimShoulderOffset = 0.5f;
     public float aimDistance = 2.6f;
     public float aimMinDistance = 1.6f;
     public float zoomSpeed = 2.2f;
@@ -142,13 +146,15 @@ public class ThirdPersonCamera : MonoBehaviour
         float pitch = PitchDegrees + _recoilPitch;
         Quaternion orbit = Quaternion.Euler(-pitch, YawDegrees, 0f);
 
-        // Shoulder offset while aiming: pivot sits right of the head so the
-        // character rests left-of-centre and the crosshair is clear.
+        // Pivot at head height. When aiming, shift the pivot to the left so
+        // the camera sits on the right shoulder (over-the-shoulder like
+        // GTA/RDR2): the character stays left-of-centre and the crosshair
+        // is clear of the body.
         Vector3 pivot = target.position + Vector3.up * headHeight;
         if (IsAiming)
         {
             Vector3 right = Quaternion.Euler(0f, YawDegrees, 0f) * Vector3.right;
-            pivot += right * 0.85f;
+            pivot -= right * aimShoulderOffset;
         }
 
         Vector3 desired = pivot + orbit * (Vector3.back * baseDist);
@@ -188,11 +194,10 @@ public class ThirdPersonCamera : MonoBehaviour
 
         transform.position = _currentPos;
 
-        // Aim the camera at a point ahead of the character in the facing
-        // direction so the crosshair sits out in front where they are
-        // aiming, not on their own body.
-        Vector3 lookForward = Quaternion.Euler(0f, YawDegrees, 0f) * Vector3.forward;
-        Vector3 lookTarget = pivot + lookForward * 12f;
+        // Aim the camera in the same direction it is facing (position and
+        // look direction aligned), so the view is stable rather than
+        // floating and the crosshair sits out where the camera points.
+        Vector3 lookTarget = _currentPos + (orbit * Vector3.forward) * 12f;
         transform.LookAt(lookTarget);
     }
 }
