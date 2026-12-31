@@ -3,16 +3,16 @@ using UnityEngine.InputSystem;
 
 /// <summary>
 /// One-stop setup that runs when the scene starts:
-///  1. Builds the village if the scene does not already contain one
-///     (the baked Village scene skips this).
+///  1. Builds the village if the scene does not already contain one.
 ///  2. Builds the third-person player + procedural character + pistol if
 ///     they are not already in the scene.
-///  3. Wires the main camera to the third-person rig and tunes the sun,
-///     sky and fog.
+///  3. Wires the main camera to the third-person rig.
 ///  4. Adds the HUD and handles the T key (reset shooting-range targets).
 ///
-/// This means you can simply open SampleScene, press Play, and everything
-/// is there — or use the baked Village scene where it is all in the scene.
+/// SampleScene.unity is the only scene; everything spawns via GameBootstrap.
+/// GameBootstrap wires component references only — it never overrides
+/// component defaults (camera pitch, distance, FOV, etc.) with hardcoded
+/// values. Each script's own serialized defaults control its behavior.
 /// </summary>
 public class GameBootstrap : MonoBehaviour
 {

@@ -3,11 +3,11 @@ using UnityEngine.InputSystem;
 
 /// <summary>
 /// Third-person orbit camera attached to the Main Camera.
-/// Mouse (or right stick) orbits around the player, wheel zooms, right
-/// mouse aims over the shoulder and pulls the camera in close.
-/// The camera lifts over the player's shoulder while aiming so the
-/// crosshair sits beside the character, and a sphere-cast keeps the
-/// camera out of walls and the ground.
+/// Mouse (or right stick) orbits around the player, right mouse aims
+/// over the shoulder and pulls the camera in close. The camera distance
+/// is fixed (no zoom). The camera lifts over the player's right shoulder
+/// while aiming so the crosshair sits beside the character, and a
+/// sphere-cast keeps the camera out of walls and the ground.
 /// </summary>
 public class ThirdPersonCamera : MonoBehaviour
 {
@@ -15,25 +15,42 @@ public class ThirdPersonCamera : MonoBehaviour
     public Transform target;
     public ThirdPersonPlayer player;
 
+    [Header("Camera")]
+    [Tooltip("Field of view when not aiming.")]
+    public float fieldOfView = 41f;
+    [Tooltip("Field of view when aiming over the shoulder (lower = zoomed in).")]
+    public float aimFieldOfView = 30f;
+
     [Header("Orbit")]
     // Degrees per pixel of raw mouse movement (Mouse.current.delta is in pixels).
     public float mouseSensitivity = 0.35f;
     // Degrees per second at full right-stick deflection.
     public float stickSensitivity = 170f;
-    public float minPitch = -35f;
-    public float maxPitch = 70f;
-    public float normalDistance = 6.2f;
-    public float aimDistance = 2.6f;
+    // Pitch range: negative = camera above the player looking down,
+    // positive = camera below the player looking up.
+    public float minPitch = -40f;
+    public float maxPitch = 55f;
+    // Resting orbit angle: the camera sits high and behind the character,
+    // looking gently down at their back (a proper third-person view), so
+    // the crosshair clears the body and sits out where the camera points.
+    public float normalPitch = -15f;
+    public float normalDistance = 3.5f;
+    // How far the camera sits to the side of the character when aiming
+    // (over-the-shoulder, like GTA/RDR2), keeping the crosshair clear of
+    // the body while the character stays left-of-centre on screen.
+    public float aimShoulderOffset = 0.8f;
+    public float aimDistance = 2.0f;
+    public float aimMinDistance = 1.6f;
     public float zoomSpeed = 2.2f;
-    public float minDistance = 1.6f;
-    public float maxDistance = 10f;
+    public float minDistance = 4f;   // never close enough to become first-person
+    public float maxDistance = 8f;   // stops the camera zooming out too far
 
     public float YawDegrees { get; private set; }
-    public float PitchDegrees { get; private set; }   // + = looking up
+    public float PitchDegrees { get; private set; }   // + = camera below pivot, looking up
     public bool IsAiming { get; private set; }
     public bool IsLocked => Cursor.lockState == CursorLockMode.Locked;
 
-    private float _zoomOffset;        // wheel zoom added to the base distance
+    private Camera _cam;
     private float _recoilPitch;
     private Vector3 _currentPos;
     private bool _hasPosition;
@@ -41,8 +58,10 @@ public class ThirdPersonCamera : MonoBehaviour
     private void Awake()
     {
         YawDegrees = 180f; // behind a player who spawns facing -Z... set properly in SnapBehindPlayer
-        PitchDegrees = 6f;
-        _zoomOffset = 0f;
+        PitchDegrees = normalPitch;
+
+        _cam = GetComponent<Camera>();
+        if (_cam != null) _cam.fieldOfView = fieldOfView;
     }
 
     /// <summary>Points the camera behind the player. Call once after spawn.</summary>
@@ -50,7 +69,7 @@ public class ThirdPersonCamera : MonoBehaviour
     {
         if (target == null) return;
         YawDegrees = target.eulerAngles.y;
-        PitchDegrees = 6f; // near-level: camera stays above ground at normal distance
+        PitchDegrees = normalPitch; // camera sits above and behind, looking down the back
         _hasPosition = false;
         UpdateCamera(0f, true);
     }
@@ -96,13 +115,8 @@ public class ThirdPersonCamera : MonoBehaviour
             }
             PitchDegrees = Mathf.Clamp(PitchDegrees, minPitch, maxPitch);
 
-            // --- wheel zoom -------------------------------------------------
-            // Scroll magnitudes vary by device/OS (1 or 120 per notch), so step
-            // by sign rather than raw magnitude. Up/forward = zoom in.
-            float scroll = 0f;
-            if (Mouse.current != null) scroll = Mouse.current.scroll.ReadValue().y;
-            if (Mathf.Abs(scroll) > 0.01f)
-                _zoomOffset = Mathf.Clamp(_zoomOffset - Mathf.Sign(scroll) * 0.45f * zoomSpeed, -2.5f, 3.5f);
+            // Zoom is locked — the camera distance is fixed and the player
+            // cannot change it.
         }
 
         _recoilPitch = Mathf.Lerp(_recoilPitch, 0f, 1f - Mathf.Exp(-9f * Time.deltaTime));
@@ -120,21 +134,20 @@ public class ThirdPersonCamera : MonoBehaviour
         float headHeight = 1.55f;
         if (player != null) headHeight = player.Crouching ? 1.25f : 1.55f;
 
-        float baseDist = IsAiming ? aimDistance : normalDistance + _zoomOffset;
-        if (IsAiming) baseDist = aimDistance + _zoomOffset * 0.3f;
-        baseDist = Mathf.Clamp(baseDist, minDistance, maxDistance);
+        // Fixed camera distance — the player cannot zoom in or out.
+        float baseDist = IsAiming ? aimDistance : normalDistance;
+        baseDist = Mathf.Clamp(baseDist, IsAiming ? aimMinDistance : minDistance, maxDistance);
 
         float pitch = PitchDegrees + _recoilPitch;
         Quaternion orbit = Quaternion.Euler(-pitch, YawDegrees, 0f);
 
-        // Shoulder offset while aiming: pivot sits right of the head so the
-        // character rests left-of-centre and the crosshair is clear.
+        // Pivot at head height. The camera always sits on the right shoulder
+        // (over-the-shoulder like GTA/RDR2): the character stays left-of-centre
+        // and the crosshair is right of the body instead of on it, whether
+        // aiming or just walking around.
         Vector3 pivot = target.position + Vector3.up * headHeight;
-        if (IsAiming)
-        {
-            Vector3 right = Quaternion.Euler(0f, YawDegrees, 0f) * Vector3.right;
-            pivot += right * 0.85f;
-        }
+        Vector3 right = Quaternion.Euler(0f, YawDegrees, 0f) * Vector3.right;
+        pivot += right * aimShoulderOffset;
 
         Vector3 desired = pivot + orbit * (Vector3.back * baseDist);
         // Note: orbit * back places the camera behind the yaw direction,
@@ -173,9 +186,17 @@ public class ThirdPersonCamera : MonoBehaviour
 
         transform.position = _currentPos;
 
-        // Look at a point just past the pivot along the aim direction.
+        // Fixed FOV by aim state — 41 when walking around, aimFieldOfView
+        // when scoping in (no zoom distance change, just the FOV).
+        if (_cam != null)
+        {
+            _cam.fieldOfView = IsAiming ? aimFieldOfView : fieldOfView;
+        }
+
+        // Aim exactly where the camera is facing — no snap when you click
+        // to aim, the crosshair stays on the same spot.
         Quaternion lookRot = Quaternion.Euler(-pitch, YawDegrees, 0f);
-        Vector3 lookTarget = pivot + (lookRot * Vector3.forward) * 12f;
+        Vector3 lookTarget = _currentPos + (lookRot * Vector3.forward) * 12f;
         transform.LookAt(lookTarget);
     }
 }
