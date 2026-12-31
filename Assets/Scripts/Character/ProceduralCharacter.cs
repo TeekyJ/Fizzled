@@ -224,12 +224,12 @@ public class ProceduralCharacter : MonoBehaviour
         float lean = speedAmt * 0.16f + _crouchAmount * 0.28f;              // radians forward
         float torsoTwist = swing * 0.07f * speedAmt * (1f - _aimBlend);
         Torso.localRotation = Quaternion.Euler(
-            Mathf.Rad2Deg(lean) * (1f - _aimBlend * 0.6f),
-            Mathf.Rad2Deg(torsoTwist),
-            Mathf.Rad2Deg(swing * 0.03f * speedAmt));
+            Mathf.Rad2Deg * (lean) * (1f - _aimBlend * 0.6f),
+            Mathf.Rad2Deg * (torsoTwist),
+            Mathf.Rad2Deg * (swing * 0.03f * speedAmt));
 
         // Head looks along aim when aiming; otherwise looks where moving.
-        float headPitch = aiming ? -aimPitchDeg * 0.75f : -Mathf.Rad2Deg(lean) * 0.4f;
+        float headPitch = aiming ? -aimPitchDeg * 0.75f : -Mathf.Rad2Deg * (lean) * 0.4f;
         HeadPivot.localRotation = Quaternion.Euler(headPitch, 0f, Mathf.Sin(_idleTime * 0.6f) * 1.2f * (1f - _aimBlend));
 
         // ---- legs ---------------------------------------------------------
@@ -252,13 +252,13 @@ public class ProceduralCharacter : MonoBehaviour
         {
             float legSwingR = swing * 0.72f * speedAmt;
             float legSwingL = swingL * 0.72f * speedAmt;
-            HipR.localRotation = Quaternion.Euler(Mathf.Rad2Deg(legSwingR), 0f, 0f);
-            HipL.localRotation = Quaternion.Euler(Mathf.Rad2Deg(legSwingL), 0f, 0f);
+            HipR.localRotation = Quaternion.Euler(Mathf.Rad2Deg * (legSwingR), 0f, 0f);
+            HipL.localRotation = Quaternion.Euler(Mathf.Rad2Deg * (legSwingL), 0f, 0f);
             // Knees bend while the leg swings forward through the air.
             float kneeR = Mathf.Max(0f, -Mathf.Cos(_walkPhase)) * 0.95f * speedAmt;
             float kneeL = Mathf.Max(0f, Mathf.Cos(_walkPhase)) * 0.95f * speedAmt;
-            KneeR.localRotation = Quaternion.Euler(Mathf.Rad2Deg(kneeR) + 3f, 0f, 0f);
-            KneeL.localRotation = Quaternion.Euler(Mathf.Rad2Deg(kneeL) + 3f, 0f, 0f);
+            KneeR.localRotation = Quaternion.Euler(Mathf.Rad2Deg * (kneeR) + 3f, 0f, 0f);
+            KneeL.localRotation = Quaternion.Euler(Mathf.Rad2Deg * (kneeL) + 3f, 0f, 0f);
         }
 
         // ---- arms ---------------------------------------------------------
@@ -276,12 +276,12 @@ public class ProceduralCharacter : MonoBehaviour
         float supportElbowX = 52f - reloadDip * 25f;
 
         // Blend relaxed <-> aiming. Aiming wins completely at _aimBlend = 1.
-        float shR = Mathf.Lerp(Mathf.Rad2Deg(armSwingR), aimShoulderX, _aimBlend);
+        float shR = Mathf.Lerp(Mathf.Rad2Deg * (armSwingR), aimShoulderX, _aimBlend);
         float elR = Mathf.Lerp(6f, aimElbowX, _aimBlend) + (reloading ? reloadDip * 22f : 0f);
         ShoulderR.localRotation = Quaternion.Euler(shR, 0f, Mathf.Lerp(-4f, -2f, _aimBlend));
         ElbowR.localRotation = Quaternion.Euler(elR, 0f, 0f);
 
-        float shL = Mathf.Lerp(Mathf.Rad2Deg(armSwingL), supportShoulderX, _aimBlend);
+        float shL = Mathf.Lerp(Mathf.Rad2Deg * (armSwingL), supportShoulderX, _aimBlend);
         float elL = Mathf.Lerp(10f + speedAmt * 6f, supportElbowX, _aimBlend);
         ShoulderL.localRotation = Quaternion.Euler(shL, -18f * _aimBlend, Mathf.Lerp(5f, 10f, _aimBlend));
         ElbowL.localRotation = Quaternion.Euler(elL, -22f * _aimBlend, 0f);

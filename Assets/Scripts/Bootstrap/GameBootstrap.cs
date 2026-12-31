@@ -118,7 +118,7 @@ public class GameBootstrap : MonoBehaviour
 
         // Sun --------------------------------------------------------------------
         Light sun = null;
-        foreach (Light l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+        foreach (Light l in Object.FindObjectsByType<Light>())
         {
             if (l.type == LightType.Directional) { sun = l; break; }
         }

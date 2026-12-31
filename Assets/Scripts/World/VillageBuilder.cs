@@ -18,7 +18,8 @@ using UnityEngine;
 ///   the shooting range sits in the south-east corner; the well and flower
 ///   garden are in the north-west; hedges close off the map edges.
 /// </summary>
-public static class VillageBuilder
+[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+public static partial class VillageBuilder
 {
     public const string RootName = "FizzledVillage";
     public static readonly Vector3 PlayerSpawnPosition = new Vector3(0f, 0.1f, 10.5f);
@@ -134,7 +135,7 @@ public static class VillageBuilder
             Vector3 from = new Vector3(Mathf.Cos(a) * 0.55f, 1.9f, Mathf.Sin(a) * 0.55f);
             Vector3 to = new Vector3(Mathf.Cos(a) * 1.55f, 0.68f, Mathf.Sin(a) * 1.55f);
             Vector3 mid = (from + to) * 0.5f;
-            GameObject s = Cyl(f, "Stream", mid, 0.045f, from.DistanceTo(to), streamMat, Vector3.zero, false);
+            GameObject s = Cyl(f, "Stream", mid, 0.045f, Vector3.Distance(from, to), streamMat, Vector3.zero, false);
             s.transform.LookAt(f.TransformPoint(to));
             s.transform.Rotate(Vector3.right, 90f);
         }
@@ -872,6 +873,11 @@ public static class VillageBuilder
         return Box(parent, name, pos, size, mat, Vector3.zero, true);
     }
 
+    private static GameObject Box(Transform parent, string name, Vector3 pos, Vector3 size, Material mat, Vector3 rotEuler)
+    {
+        return Box(parent, name, pos, size, mat, rotEuler, true);
+    }
+
     private static GameObject Box(Transform parent, string name, Vector3 pos, Vector3 size, Material mat, Vector3 rotEuler, bool collider)
     {
         GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -896,6 +902,11 @@ public static class VillageBuilder
     private static GameObject Cyl(Transform parent, string name, Vector3 pos, float radius, float height, Material mat)
     {
         return Cyl(parent, name, pos, radius, height, mat, Vector3.zero, true);
+    }
+
+    private static GameObject Cyl(Transform parent, string name, Vector3 pos, float radius, float height, Material mat, Vector3 rotEuler)
+    {
+        return Cyl(parent, name, pos, radius, height, mat, rotEuler, true);
     }
 
     private static GameObject Cyl(Transform parent, string name, Vector3 pos, float radius, float height, Material mat, Vector3 rotEuler, bool collider)
@@ -925,6 +936,11 @@ public static class VillageBuilder
         return Sphere(parent, name, pos, size, mat, Vector3.zero, true);
     }
 
+    private static GameObject Sphere(Transform parent, string name, Vector3 pos, Vector3 size, Material mat, Vector3 rotEuler)
+    {
+        return Sphere(parent, name, pos, size, mat, rotEuler, true);
+    }
+
     private static GameObject Sphere(Transform parent, string name, Vector3 pos, Vector3 size, Material mat, Vector3 rotEuler, bool collider)
     {
         GameObject go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
@@ -946,24 +962,61 @@ public static class VillageBuilder
         return go;
     }
 
+    private static GameObject Cone(Transform parent, string name, Vector3 pos, float radius, float height, Material mat)
+    {
+        return Cone(parent, name, pos, radius, height, mat, Vector3.zero, true);
+    }
+
+    /// <summary>
+    /// Cone built from a procedural mesh (Unity's PrimitiveType has no Cone).
+    /// The mesh is centred on pos: apex at +height/2, base disc at -height/2.
+    /// </summary>
     private static GameObject Cone(Transform parent, string name, Vector3 pos, float radius, float height, Material mat, Vector3 rotEuler, bool collider)
     {
-        GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cone);
-        go.name = name;
+        var go = new GameObject(name);
         go.transform.SetParent(parent, false);
         go.transform.localPosition = pos;
         go.transform.localRotation = Quaternion.Euler(rotEuler);
-        go.transform.localScale = new Vector3(radius * 2f, height * 0.5f, radius * 2f);
-        if (mat != null)
+
+        Mesh mesh = CreateConeMesh(radius, height);
+        var filter = go.AddComponent<MeshFilter>();
+        filter.sharedMesh = mesh;
+        var rend = go.AddComponent<MeshRenderer>();
+        if (mat != null) rend.sharedMaterial = mat;
+        if (collider)
         {
-            var rend = go.GetComponent<Renderer>();
-            if (rend != null) rend.sharedMaterial = mat;
-        }
-        if (!collider)
-        {
-            Collider col = go.GetComponent<Collider>();
-            if (col != null) UnityEngine.Object.Destroy(col);
+            var col = go.AddComponent<MeshCollider>();
+            col.sharedMesh = mesh;
         }
         return go;
+    }
+
+    private static Mesh CreateConeMesh(float radius, float height)
+    {
+        const int segments = 14;
+        var verts = new List<Vector3>();
+        Vector3 apex = new Vector3(0f, height * 0.5f, 0f);
+        Vector3 centre = new Vector3(0f, -height * 0.5f, 0f);
+
+        for (int i = 0; i < segments; i++)
+        {
+            float a0 = i / (float)segments * Mathf.PI * 2f;
+            float a1 = (i + 1) / (float)segments * Mathf.PI * 2f;
+            Vector3 p0 = new Vector3(Mathf.Cos(a0) * radius, -height * 0.5f, Mathf.Sin(a0) * radius);
+            Vector3 p1 = new Vector3(Mathf.Cos(a1) * radius, -height * 0.5f, Mathf.Sin(a1) * radius);
+            // Side (wound so the normal points outward) and base cap (normal -Y).
+            verts.Add(apex); verts.Add(p1); verts.Add(p0);
+            verts.Add(centre); verts.Add(p0); verts.Add(p1);
+        }
+
+        var mesh = new Mesh();
+        mesh.name = "Cone";
+        mesh.vertices = verts.ToArray();
+        mesh.uv = new Vector2[verts.Count];
+        var tris = new int[verts.Count];
+        for (int i = 0; i < tris.Length; i++) tris[i] = i;
+        mesh.triangles = tris;
+        mesh.RecalculateNormals();
+        return mesh;
     }
 }

@@ -10,7 +10,8 @@ using UnityEngine.InputSystem;
 /// muzzle flash, procedural gunshot audio, recoil and impact bursts.
 /// Ammunition: 12-round magazine, infinite reserve.
 /// </summary>
-public class Pistol : MonoBehaviour
+[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+public partial class Pistol : MonoBehaviour
 {
     [Header("Pistol")]
     public int magazineSize = 12;
