@@ -28,10 +28,11 @@ public class ThirdPersonCamera : MonoBehaviour
     // positive = camera below the player looking up.
     public float minPitch = -40f;
     public float maxPitch = 55f;
-    // Resting orbit angle: the camera starts above and behind the character,
-    // looking down at their back, so the crosshair clears the body.
-    public float normalPitch = -15f;
-    public float normalDistance = 7f;
+    // Resting orbit angle: the camera sits high and behind the character,
+    // looking down at their back (a proper third-person view), so the
+    // crosshair clears the body and sits ahead where they are aiming.
+    public float normalPitch = -25f;
+    public float normalDistance = 6.5f;
     public float aimDistance = 2.6f;
     public float aimMinDistance = 1.6f;
     public float zoomSpeed = 2.2f;
@@ -187,9 +188,11 @@ public class ThirdPersonCamera : MonoBehaviour
 
         transform.position = _currentPos;
 
-        // Look at a point just past the pivot along the aim direction.
-        Quaternion lookRot = Quaternion.Euler(-pitch, YawDegrees, 0f);
-        Vector3 lookTarget = pivot + (lookRot * Vector3.forward) * 12f;
+        // Aim the camera at a point ahead of the character in the facing
+        // direction so the crosshair sits out in front where they are
+        // aiming, not on their own body.
+        Vector3 lookForward = Quaternion.Euler(0f, YawDegrees, 0f) * Vector3.forward;
+        Vector3 lookTarget = pivot + lookForward * 12f;
         transform.LookAt(lookTarget);
     }
 }
