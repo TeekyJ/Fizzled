@@ -7,7 +7,8 @@ using UnityEngine.UI;
 /// reload prompt, target score, a controls panel and a "click to play"
 /// overlay that shows whenever the mouse is not captured.
 /// </summary>
-public class GameHud : MonoBehaviour
+[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+public partial class GameHud : MonoBehaviour
 {
     public Pistol pistol;
     public ThirdPersonPlayer player;

@@ -9,7 +9,8 @@ using UnityEngine;
 /// materials are saved as real .mat files under Assets/Materials/Fizzled.
 /// In play mode materials are simply created in memory and cached.
 /// </summary>
-public static class MaterialLibrary
+[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+public static partial class MaterialLibrary
 {
     /// <summary>Only the editor builder sets this (and only in edit mode).</summary>
     public static bool UseAssets;

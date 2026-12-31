@@ -14,7 +14,8 @@ public enum TargetKind
 /// paper targets flip back and wobble. Every target can be reset with T.
 /// Registering hits updates the shared <see cref="Score"/> shown in the HUD.
 /// </summary>
-public class ShootableTarget : MonoBehaviour
+[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+public partial class ShootableTarget : MonoBehaviour
 {
     public TargetKind kind = TargetKind.Balloon;
 
