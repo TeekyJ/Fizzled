@@ -16,8 +16,10 @@ public class ThirdPersonCamera : MonoBehaviour
     public ThirdPersonPlayer player;
 
     [Header("Camera")]
-    [Tooltip("Fixed field of view for the camera, set once at start.")]
-    public float fieldOfView = 60f;
+    [Tooltip("Field of view when not aiming.")]
+    public float fieldOfView = 41f;
+    [Tooltip("Field of view when aiming over the shoulder.")]
+    public float aimFieldOfView = 60f;
 
     [Header("Orbit")]
     // Degrees per pixel of raw mouse movement (Mouse.current.delta is in pixels).
@@ -37,9 +39,6 @@ public class ThirdPersonCamera : MonoBehaviour
     // (over-the-shoulder, like GTA/RDR2), keeping the crosshair clear of
     // the body while the character stays left-of-centre on screen.
     public float aimShoulderOffset = 0.8f;
-    // Extra upward pitch applied when aiming so the crosshair sits above
-    // the character's body rather than on it (RDR2/GTA style).
-    public float aimPitchOffset = 6f;
     public float aimDistance = 2.0f;
     public float aimMinDistance = 1.6f;
     public float zoomSpeed = 2.2f;
@@ -51,6 +50,7 @@ public class ThirdPersonCamera : MonoBehaviour
     public bool IsAiming { get; private set; }
     public bool IsLocked => Cursor.lockState == CursorLockMode.Locked;
 
+    private Camera _cam;
     private float _recoilPitch;
     private Vector3 _currentPos;
     private bool _hasPosition;
@@ -60,8 +60,8 @@ public class ThirdPersonCamera : MonoBehaviour
         YawDegrees = 180f; // behind a player who spawns facing -Z... set properly in SnapBehindPlayer
         PitchDegrees = normalPitch;
 
-        var cam = GetComponent<Camera>();
-        if (cam != null) cam.fieldOfView = fieldOfView;
+        _cam = GetComponent<Camera>();
+        if (_cam != null) _cam.fieldOfView = fieldOfView;
     }
 
     /// <summary>Points the camera behind the player. Call once after spawn.</summary>
@@ -186,15 +186,16 @@ public class ThirdPersonCamera : MonoBehaviour
 
         transform.position = _currentPos;
 
-        // Aim the camera in the same direction it is facing. When aiming,
-        // add a small upward pitch so the crosshair sits above the body
-        // (RDR2/GTA over-the-shoulder style) instead of on the character.
-        float aimPitch = pitch;
-        if (IsAiming)
+        // Fixed FOV by aim state — 41 when walking around, aimFieldOfView
+        // when scoping in (no zoom distance change, just the FOV).
+        if (_cam != null)
         {
-            aimPitch += aimPitchOffset;
+            _cam.fieldOfView = IsAiming ? aimFieldOfView : fieldOfView;
         }
-        Quaternion lookRot = Quaternion.Euler(-aimPitch, YawDegrees, 0f);
+
+        // Aim exactly where the camera is facing — no snap when you click
+        // to aim, the crosshair stays on the same spot.
+        Quaternion lookRot = Quaternion.Euler(-pitch, YawDegrees, 0f);
         Vector3 lookTarget = _currentPos + (lookRot * Vector3.forward) * 12f;
         transform.LookAt(lookTarget);
     }
