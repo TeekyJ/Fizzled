@@ -32,12 +32,15 @@ public class ThirdPersonCamera : MonoBehaviour
     // looking gently down at their back (a proper third-person view), so
     // the crosshair clears the body and sits out where the camera points.
     public float normalPitch = -15f;
-    public float normalDistance = 4.5f;
+    public float normalDistance = 3.5f;
     // How far the camera sits to the side of the character when aiming
     // (over-the-shoulder, like GTA/RDR2), keeping the crosshair clear of
     // the body while the character stays left-of-centre on screen.
-    public float aimShoulderOffset = 0.5f;
-    public float aimDistance = 2.5f;
+    public float aimShoulderOffset = 0.8f;
+    // Extra upward pitch applied when aiming so the crosshair sits above
+    // the character's body rather than on it (RDR2/GTA style).
+    public float aimPitchOffset = 6f;
+    public float aimDistance = 2.0f;
     public float aimMinDistance = 1.6f;
     public float zoomSpeed = 2.2f;
     public float minDistance = 4f;   // never close enough to become first-person
@@ -186,10 +189,16 @@ public class ThirdPersonCamera : MonoBehaviour
 
         transform.position = _currentPos;
 
-        // Aim the camera in the same direction it is facing (position and
-        // look direction aligned), so the view is stable rather than
-        // floating and the crosshair sits out where the camera points.
-        Vector3 lookTarget = _currentPos + (orbit * Vector3.forward) * 12f;
+        // Aim the camera in the same direction it is facing. When aiming,
+        // add a small upward pitch so the crosshair sits above the body
+        // (RDR2/GTA over-the-shoulder style) instead of on the character.
+        float aimPitch = pitch;
+        if (IsAiming)
+        {
+            aimPitch += aimPitchOffset;
+        }
+        Quaternion lookRot = Quaternion.Euler(-aimPitch, YawDegrees, 0f);
+        Vector3 lookTarget = _currentPos + (lookRot * Vector3.forward) * 12f;
         transform.LookAt(lookTarget);
     }
 }
