@@ -141,16 +141,13 @@ public class ThirdPersonCamera : MonoBehaviour
         float pitch = PitchDegrees + _recoilPitch;
         Quaternion orbit = Quaternion.Euler(-pitch, YawDegrees, 0f);
 
-        // Pivot at head height. When aiming, shift the pivot to the right so
-        // the camera sits on the right shoulder (over-the-shoulder like
-        // GTA/RDR2): the character stays left-of-centre and the crosshair
-        // is clear of the body.
+        // Pivot at head height. The camera always sits on the right shoulder
+        // (over-the-shoulder like GTA/RDR2): the character stays left-of-centre
+        // and the crosshair is right of the body instead of on it, whether
+        // aiming or just walking around.
         Vector3 pivot = target.position + Vector3.up * headHeight;
-        if (IsAiming)
-        {
-            Vector3 right = Quaternion.Euler(0f, YawDegrees, 0f) * Vector3.right;
-            pivot += right * aimShoulderOffset;
-        }
+        Vector3 right = Quaternion.Euler(0f, YawDegrees, 0f) * Vector3.right;
+        pivot += right * aimShoulderOffset;
 
         Vector3 desired = pivot + orbit * (Vector3.back * baseDist);
         // Note: orbit * back places the camera behind the yaw direction,
