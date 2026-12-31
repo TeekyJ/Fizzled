@@ -15,21 +15,31 @@ public class ThirdPersonCamera : MonoBehaviour
     public Transform target;
     public ThirdPersonPlayer player;
 
+    [Header("Camera")]
+    [Tooltip("Fixed field of view for the camera, set once at start.")]
+    public float fieldOfView = 60f;
+
     [Header("Orbit")]
     // Degrees per pixel of raw mouse movement (Mouse.current.delta is in pixels).
     public float mouseSensitivity = 0.35f;
     // Degrees per second at full right-stick deflection.
     public float stickSensitivity = 170f;
-    public float minPitch = -35f;
-    public float maxPitch = 70f;
-    public float normalDistance = 6.2f;
+    // Pitch range: negative = camera above the player looking down,
+    // positive = camera below the player looking up.
+    public float minPitch = -40f;
+    public float maxPitch = 55f;
+    // Resting orbit angle: the camera starts above and behind the character,
+    // looking down at their back, so the crosshair clears the body.
+    public float normalPitch = -15f;
+    public float normalDistance = 7f;
     public float aimDistance = 2.6f;
+    public float aimMinDistance = 1.6f;
     public float zoomSpeed = 2.2f;
-    public float minDistance = 1.6f;
-    public float maxDistance = 10f;
+    public float minDistance = 4f;   // never close enough to become first-person
+    public float maxDistance = 8f;   // stops the camera zooming out too far
 
     public float YawDegrees { get; private set; }
-    public float PitchDegrees { get; private set; }   // + = looking up
+    public float PitchDegrees { get; private set; }   // + = camera below pivot, looking up
     public bool IsAiming { get; private set; }
     public bool IsLocked => Cursor.lockState == CursorLockMode.Locked;
 
@@ -41,8 +51,11 @@ public class ThirdPersonCamera : MonoBehaviour
     private void Awake()
     {
         YawDegrees = 180f; // behind a player who spawns facing -Z... set properly in SnapBehindPlayer
-        PitchDegrees = 6f;
+        PitchDegrees = normalPitch;
         _zoomOffset = 0f;
+
+        var cam = GetComponent<Camera>();
+        if (cam != null) cam.fieldOfView = fieldOfView;
     }
 
     /// <summary>Points the camera behind the player. Call once after spawn.</summary>
@@ -50,7 +63,7 @@ public class ThirdPersonCamera : MonoBehaviour
     {
         if (target == null) return;
         YawDegrees = target.eulerAngles.y;
-        PitchDegrees = 6f; // near-level: camera stays above ground at normal distance
+        PitchDegrees = normalPitch; // camera sits above and behind, looking down the back
         _hasPosition = false;
         UpdateCamera(0f, true);
     }
@@ -102,7 +115,7 @@ public class ThirdPersonCamera : MonoBehaviour
             float scroll = 0f;
             if (Mouse.current != null) scroll = Mouse.current.scroll.ReadValue().y;
             if (Mathf.Abs(scroll) > 0.01f)
-                _zoomOffset = Mathf.Clamp(_zoomOffset - Mathf.Sign(scroll) * 0.45f * zoomSpeed, -2.5f, 3.5f);
+                _zoomOffset = Mathf.Clamp(_zoomOffset - Mathf.Sign(scroll) * 0.45f * zoomSpeed, -2f, 2f);
         }
 
         _recoilPitch = Mathf.Lerp(_recoilPitch, 0f, 1f - Mathf.Exp(-9f * Time.deltaTime));
@@ -120,9 +133,10 @@ public class ThirdPersonCamera : MonoBehaviour
         float headHeight = 1.55f;
         if (player != null) headHeight = player.Crouching ? 1.25f : 1.55f;
 
-        float baseDist = IsAiming ? aimDistance : normalDistance + _zoomOffset;
-        if (IsAiming) baseDist = aimDistance + _zoomOffset * 0.3f;
-        baseDist = Mathf.Clamp(baseDist, minDistance, maxDistance);
+        float baseDist = IsAiming
+            ? aimDistance + _zoomOffset * 0.3f
+            : normalDistance + _zoomOffset;
+        baseDist = Mathf.Clamp(baseDist, IsAiming ? aimMinDistance : minDistance, maxDistance);
 
         float pitch = PitchDegrees + _recoilPitch;
         Quaternion orbit = Quaternion.Euler(-pitch, YawDegrees, 0f);
