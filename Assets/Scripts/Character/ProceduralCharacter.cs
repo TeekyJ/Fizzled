@@ -229,7 +229,7 @@ public class ProceduralCharacter : MonoBehaviour
             Mathf.Rad2Deg * (swing * 0.03f * speedAmt));
 
         // Head looks along aim when aiming; otherwise looks where moving.
-        float headPitch = aiming ? -aimPitchDeg * 0.75f : -Mathf.Rad2Deg * (lean) * 0.4f;
+        float headPitch = aiming ? aimPitchDeg * 0.75f : -Mathf.Rad2Deg * (lean) * 0.4f;
         HeadPivot.localRotation = Quaternion.Euler(headPitch, 0f, Mathf.Sin(_idleTime * 0.6f) * 1.2f * (1f - _aimBlend));
 
         // ---- legs ---------------------------------------------------------
@@ -269,8 +269,11 @@ public class ProceduralCharacter : MonoBehaviour
 
         // Aim pose: right arm straight at the camera pitch, left arm brought
         // up to support the pistol grip.
+        // The PistolHolder adds a fixed +90 deg about X, so the shoulder must
+        // rotate by (aimPitchDeg - 90) to net out to the camera pitch —
+        // otherwise the pistol aims the opposite way from the crosshair.
         float reloadDip = reloading ? Mathf.Sin(Mathf.Clamp01(reload01) * Mathf.PI) : 0f;
-        float aimShoulderX = -90f - aimPitchDeg + recoil01 * 7f + reloadDip * 38f;
+        float aimShoulderX = aimPitchDeg - 90f + recoil01 * 7f + reloadDip * 38f;
         float aimElbowX = 6f + recoil01 * 10f - reloadDip * 18f;
         float supportShoulderX = -72f - aimPitchDeg * 0.85f + reloadDip * 30f;
         float supportElbowX = 52f - reloadDip * 25f;
