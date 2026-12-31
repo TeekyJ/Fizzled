@@ -18,8 +18,8 @@ public class ThirdPersonCamera : MonoBehaviour
     [Header("Camera")]
     [Tooltip("Field of view when not aiming.")]
     public float fieldOfView = 41f;
-    [Tooltip("Field of view when aiming over the shoulder.")]
-    public float aimFieldOfView = 60f;
+    [Tooltip("Field of view when aiming over the shoulder (lower = zoomed in).")]
+    public float aimFieldOfView = 30f;
 
     [Header("Orbit")]
     // Degrees per pixel of raw mouse movement (Mouse.current.delta is in pixels).
